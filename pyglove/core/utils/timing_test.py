@@ -93,6 +93,31 @@ class TimeItTest(unittest.TestCase):
     self.assertIsNot(status2, status)
     self.assertEqual(status2, status)
 
+  def test_completed_context_cannot_be_reused(self):
+    with timing.timeit('first') as first:
+      with timing.timeit('step') as step:
+        pass
+    elapsed = step.elapse
+
+    with timing.timeit('second') as second:
+      with self.assertRaisesRegex(RuntimeError, 'only be entered once'):
+        with step:
+          pass
+      with timing.timeit('next') as next_step:
+        pass
+
+    self.assertEqual(step.elapse, elapsed)
+    self.assertEqual(first.children, [step])
+    self.assertEqual(second.children, [next_step])
+
+  def test_active_context_cannot_be_its_own_child(self):
+    with timing.timeit('step') as step:
+      with self.assertRaisesRegex(RuntimeError, 'only be entered once'):
+        with step:
+          pass
+      self.assertFalse(step.has_ended)
+      self.assertEqual(step.children, [])
+
   def test_timeit_with_error(self):
     with self.assertRaises(ValueError):
       with timing.timeit('node') as t:

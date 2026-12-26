@@ -225,6 +225,8 @@ class TimeIt:
     return result
 
   def __enter__(self):
+    if self.has_started or self.has_ended:
+      raise RuntimeError('A TimeIt context can only be entered once.')
     parent = thread_local.thread_local_get('__timing_context__', None)
     if parent is not None:
       parent.add(self)
@@ -243,5 +245,5 @@ class TimeIt:
 
 
 def timeit(name: str = '') -> TimeIt:
-  """Context manager to time a block of code."""
+  """Creates a single-use context manager to time a block of code."""
   return TimeIt(name)
